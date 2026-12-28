@@ -1,0 +1,11 @@
+{{- if .Values.config.create }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-settings" (include "qwen-code.fullname" .) }}
+  labels:
+    {{- include "qwen-code.labels" . | nindent 4 }}
+data:
+  settings.example.json: |
+    {{- toPrettyJson .Values.config.settings | nindent 4 }}
+{{- end }}

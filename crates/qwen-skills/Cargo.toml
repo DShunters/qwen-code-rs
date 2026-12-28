@@ -1,0 +1,25 @@
+[package]
+name = "qwen-skills"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Skill runtime policy: activation, visibility, allowlists, model exposure"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+qwen-config = { version = "0.1.0", path = "../qwen-config" }
+qwen-resource = { version = "0.1.0", path = "../qwen-resource" }
+qwen-types = { version = "0.1.0", path = "../qwen-types" }
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

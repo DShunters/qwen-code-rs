@@ -1,0 +1,25 @@
+[package]
+name = "qwen-config"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Settings schema, merging, trust policy, and JSON schema generation"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+qwen-types = { version = "0.1.0", path = "../qwen-types" }
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

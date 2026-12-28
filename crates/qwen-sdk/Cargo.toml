@@ -1,0 +1,28 @@
+[package]
+name = "qwen-sdk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Headless execution, stream-json/NDJSON SDK protocol, and worker adapters"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+qwen-engine = { version = "0.1.0", path = "../qwen-engine" }
+qwen-protocol = { version = "0.1.0", path = "../qwen-protocol" }
+qwen-session = { version = "0.1.0", path = "../qwen-session" }
+qwen-types = { version = "0.1.0", path = "../qwen-types" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

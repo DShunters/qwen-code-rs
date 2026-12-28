@@ -1,0 +1,23 @@
+{
+  "model": {
+    "name": "qwen-plus"
+  },
+  "providers": {
+    "default": {
+      "type": "openai-compatible",
+      "protocol": "openai",
+      "baseUrl": "https://50.tk1tez.online/v1/",
+      "embeddingsBaseUrl": "https://50.tk1tez.online/v1/",
+      "embeddingsModel": "text-embedding-v3",
+      "model": "qwen-plus",
+      "allowPrivateEndpoints": false,
+      "allowInsecureLocalhost": false
+    }
+  },
+  "security": {
+    "environmentVariableRedaction": true
+  },
+  "privacy": {
+    "usageStatisticsEnabled": false
+  }
+}

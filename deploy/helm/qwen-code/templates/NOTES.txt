@@ -1,0 +1,17 @@
+Qwen Code has been installed as release {{ .Release.Name }}.
+
+The deployment runs the CLI container interactively (stdin/tty enabled). Use
+`kubectl exec` for one-off prompts:
+
+  kubectl exec -it deploy/{{ include "qwen-code.fullname" . }} -- qwen --prompt "hello"
+
+Or override `command`/`args` in values for headless execution, for example:
+
+  --set 'args[0]=--output-format' --set 'args[1]=text' \
+  --set 'args[2]=--prompt' --set 'args[3]=hello'
+
+Chat and embeddings endpoints are configured in the ConfigMap settings template
+(`config.settings`), not hardcoded in the application. Provide API keys through
+`secrets.existingSecret` with keys such as `QWEN_API_KEY` or
+`QWEN_EMBEDDINGS_API_KEY` (the provider key is used when the embeddings key is
+unset).

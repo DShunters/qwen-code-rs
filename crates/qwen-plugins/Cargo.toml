@@ -1,0 +1,25 @@
+[package]
+name = "qwen-plugins"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Plugin manifests, discovery, validation, activation, and builtin registry"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+qwen-config = { version = "0.1.0", path = "../qwen-config" }
+qwen-types = { version = "0.1.0", path = "../qwen-types" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

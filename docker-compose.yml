@@ -1,0 +1,36 @@
+services:
+  qwen:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: qwen-code-rust:local
+    init: true
+    stdin_open: true
+    tty: true
+    environment:
+      HOME: /home/qwen
+      QWEN_CONFIG_DIR: /home/qwen/.qwen
+      QWEN_SETTINGS_TEMPLATE: /etc/qwen/settings.example.json
+      # Optional endpoint/key overrides. Leave empty to use settings.json.
+      QWEN_BASE_URL: ${QWEN_BASE_URL:-}
+      QWEN_EMBEDDINGS_BASE_URL: ${QWEN_EMBEDDINGS_BASE_URL:-}
+      QWEN_EMBEDDINGS_MODEL: ${QWEN_EMBEDDINGS_MODEL:-}
+      QWEN_EMBEDDINGS_API_KEY: ${QWEN_EMBEDDINGS_API_KEY:-}
+      QWEN_API_KEY: ${QWEN_API_KEY:-}
+    volumes:
+      - qwen-config:/home/qwen/.qwen
+      - qwen-workspace:/workspace
+      - ./config/settings.example.json:/etc/qwen/settings.example.json:ro
+    working_dir: /workspace
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+volumes:
+  qwen-config:
+  qwen-workspace:

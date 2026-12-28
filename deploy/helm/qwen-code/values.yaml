@@ -1,0 +1,105 @@
+replicaCount: 1
+
+image:
+  repository: qwen-code-rust
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  automountServiceAccountToken: false
+
+podAnnotations: {}
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+  runAsNonRoot: true
+
+# CLI invocation. Override for headless runs, e.g.
+# args: ["--output-format", "json", "--prompt", "summarize my project"]
+command:
+  - qwen
+args: []
+
+stdin: true
+tty: true
+
+config:
+  # Settings are rendered into a ConfigMap and used as the initial
+  # /home/qwen/.qwen/settings.json template. The running pod copies it once
+  # into the private writable config volume.
+  create: true
+  existingConfigMap: ""
+  settings:
+    model:
+      name: qwen-plus
+    providers:
+      default:
+        type: openai-compatible
+        protocol: openai
+        baseUrl: https://50.tk1tez.online/v1/
+        embeddingsBaseUrl: https://50.tk1tez.online/v1/
+        embeddingsModel: text-embedding-v3
+        model: qwen-plus
+        allowPrivateEndpoints: false
+        allowInsecureLocalhost: false
+    security:
+      environmentVariableRedaction: true
+    privacy:
+      usageStatisticsEnabled: false
+
+# Prefer an externally managed Secret over inline values.
+secrets:
+  existingSecret: ""
+  create: false
+  data: {}
+
+configPersistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 1Gi
+
+workspacePersistence:
+  enabled: false
+  existingClaim: ""
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 5Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+extraEnv: []
+extraEnvFrom: []
+extraVolumes: []
+extraVolumeMounts: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

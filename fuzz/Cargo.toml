@@ -1,0 +1,48 @@
+[package]
+name = "qwen-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.88"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+qwen-config = { version = "0.1.0", path = "../crates/qwen-config" }
+qwen-protocol = { version = "0.1.0", path = "../crates/qwen-protocol" }
+qwen-resource = { version = "0.1.0", path = "../crates/qwen-resource" }
+qwen-types = { version = "0.1.0", path = "../crates/qwen-types" }
+serde_json = "1.0"
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "sse_decoder"
+path = "fuzz_targets/sse_decoder.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "terminal_sanitize"
+path = "fuzz_targets/terminal_sanitize.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "frontmatter"
+path = "fuzz_targets/frontmatter.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "settings_json"
+path = "fuzz_targets/settings_json.rs"
+test = false
+doc = false
+bench = false

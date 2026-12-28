@@ -1,0 +1,96 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["fuzz"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+repository = "https://github.com/QwenLM/qwen-code"
+authors = ["Qwen Team"]
+readme = "README.md"
+keywords = ["qwen", "cli", "agent", "llm"]
+categories = ["command-line-utilities", "development-tools"]
+
+[workspace.lints.rust]
+unsafe_code = { level = "forbid", priority = -1 }
+missing_docs = { level = "warn", priority = -1 }
+rust_2018_idioms = { level = "warn", priority = -2 }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+undocumented_unsafe_blocks = "deny"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+too_many_lines = "allow"
+module_name_repetitions = "allow"
+needless_pass_by_value = "allow"
+similar_names = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+doc_markdown = "allow"
+uninlined_format_args = "allow"
+wildcard_imports = "allow"
+items_after_statements = "allow"
+manual_let_else = "allow"
+single_match_else = "allow"
+match_same_arms = "allow"
+struct_excessive_bools = "allow"
+option_if_let_else = "allow"
+redundant_closure_for_method_calls = "allow"
+use_self = "allow"
+needless_raw_string_hashes = "allow"
+option_option = "allow"
+# Duplicate proc-macro/target crates are transitive and tracked via cargo-deny.
+multiple_crate_versions = "allow"
+
+[workspace.dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+base64 = "0.22"
+clap = { version = "4.6", features = ["derive", "env"] }
+futures-util = "0.3"
+parking_lot = "0.12"
+regex = "1.11"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "gzip"] }
+rpassword = "8.0"
+schemars = { version = "1.2", features = ["derive"] }
+secrecy = "0.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+time = { version = "0.3", default-features = false, features = ["std", "serde-human-readable"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "fs", "io-util", "io-std", "process", "signal", "sync", "time", "net"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+unicode-bidi = "0.3"
+uuid = { version = "1.29", features = ["v4", "serde"] }
+zeroize = { version = "1.8", features = ["derive"] }
+tempfile = "3.15"
+proptest = "1.6"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.dev.package."*"]
+opt-level = 1

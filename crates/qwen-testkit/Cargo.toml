@@ -1,0 +1,21 @@
+[package]
+name = "qwen-testkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Test rigs, fixtures, and local mock provider servers (not shipped)"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+qwen-types = { version = "0.1.0", path = "../qwen-types" }
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

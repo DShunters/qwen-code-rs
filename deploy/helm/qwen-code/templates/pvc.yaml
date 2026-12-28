@@ -1,0 +1,35 @@
+{{- if and .Values.configPersistence.enabled (not .Values.configPersistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ printf "%s-config" (include "qwen-code.fullname" .) }}
+  labels:
+    {{- include "qwen-code.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .Values.configPersistence.accessModes | nindent 4 }}
+  {{- if .Values.configPersistence.storageClass }}
+  storageClassName: {{ .Values.configPersistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.configPersistence.size }}
+{{- end }}
+{{- if and .Values.workspacePersistence.enabled (not .Values.workspacePersistence.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ printf "%s-workspace" (include "qwen-code.fullname" .) }}
+  labels:
+    {{- include "qwen-code.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .Values.workspacePersistence.accessModes | nindent 4 }}
+  {{- if .Values.workspacePersistence.storageClass }}
+  storageClassName: {{ .Values.workspacePersistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.workspacePersistence.size }}
+{{- end }}

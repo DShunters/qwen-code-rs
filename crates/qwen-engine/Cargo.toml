@@ -1,0 +1,37 @@
+[package]
+name = "qwen-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Conversation engine: prompt construction, tool loop, streaming, context"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+qwen-agents = { version = "0.1.0", path = "../qwen-agents" }
+qwen-client = { version = "0.1.0", path = "../qwen-client" }
+qwen-config = { version = "0.1.0", path = "../qwen-config" }
+qwen-hooks = { version = "0.1.0", path = "../qwen-hooks" }
+qwen-mcp = { version = "0.1.0", path = "../qwen-mcp" }
+qwen-permissions = { version = "0.1.0", path = "../qwen-permissions" }
+qwen-protocol = { version = "0.1.0", path = "../qwen-protocol" }
+qwen-resource = { version = "0.1.0", path = "../qwen-resource" }
+qwen-session = { version = "0.1.0", path = "../qwen-session" }
+qwen-skills = { version = "0.1.0", path = "../qwen-skills" }
+qwen-tools = { version = "0.1.0", path = "../qwen-tools" }
+qwen-types = { version = "0.1.0", path = "../qwen-types" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+qwen-sandbox = { version = "0.1.0", path = "../qwen-sandbox" }
+tempfile.workspace = true
+
+[lints]
+workspace = true

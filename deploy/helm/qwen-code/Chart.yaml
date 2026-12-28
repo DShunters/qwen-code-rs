@@ -1,0 +1,7 @@
+apiVersion: v2
+name: qwen-code
+description: Qwen Code Rust CLI deployed from a Docker image
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"

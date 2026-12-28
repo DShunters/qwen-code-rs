@@ -1,0 +1,54 @@
+[package]
+name = "qwen-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Qwen Code Rust port command-line application"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+default-run = "qwen"
+
+[[bin]]
+name = "qwen"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+time.workspace = true
+clap.workspace = true
+qwen-acp = { version = "0.1.0", path = "../qwen-acp" }
+qwen-agents = { version = "0.1.0", path = "../qwen-agents" }
+qwen-auth = { version = "0.1.0", path = "../qwen-auth" }
+qwen-client = { version = "0.1.0", path = "../qwen-client" }
+qwen-config = { version = "0.1.0", path = "../qwen-config" }
+qwen-engine = { version = "0.1.0", path = "../qwen-engine" }
+qwen-hooks = { version = "0.1.0", path = "../qwen-hooks" }
+qwen-mcp = { version = "0.1.0", path = "../qwen-mcp" }
+qwen-memory = { version = "0.1.0", path = "../qwen-memory" }
+qwen-permissions = { version = "0.1.0", path = "../qwen-permissions" }
+qwen-plugins = { version = "0.1.0", path = "../qwen-plugins" }
+qwen-resource = { version = "0.1.0", path = "../qwen-resource" }
+qwen-sandbox = { version = "0.1.0", path = "../qwen-sandbox" }
+qwen-sdk = { version = "0.1.0", path = "../qwen-sdk" }
+qwen-session = { version = "0.1.0", path = "../qwen-session" }
+qwen-skills = { version = "0.1.0", path = "../qwen-skills" }
+qwen-telemetry = { version = "0.1.0", path = "../qwen-telemetry" }
+qwen-tools = { version = "0.1.0", path = "../qwen-tools" }
+qwen-tui = { version = "0.1.0", path = "../qwen-tui" }
+qwen-types = { version = "0.1.0", path = "../qwen-types" }
+qwen-workflows = { version = "0.1.0", path = "../qwen-workflows" }
+rpassword.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+qwen-testkit = { version = "0.1.0", path = "../qwen-testkit" }
+tempfile.workspace = true
+
+[lints]
+workspace = true

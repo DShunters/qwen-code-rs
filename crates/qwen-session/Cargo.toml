@@ -1,0 +1,27 @@
+[package]
+name = "qwen-session"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Session persistence, listing, resume, and deletion"
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+time.workspace = true
+qwen-types = { version = "0.1.0", path = "../qwen-types" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
