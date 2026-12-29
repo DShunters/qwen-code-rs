@@ -1,5 +1,7 @@
 # ADR 0001: Line-oriented interactive terminal UI
 
+- Status: Superseded by ADR 0006 (rich Ratatui terminal UI)
+
 ## Context
 The porting guide names `qwen-tui` as the interactive terminal UI crate and
 allows "ratatui or equivalent". The TypeScript UI uses Ink/React with a rich

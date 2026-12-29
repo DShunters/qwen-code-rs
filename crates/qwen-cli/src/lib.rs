@@ -1,6 +1,7 @@
 //! Qwen Code Rust port CLI entrypoint and command assembly.
 
 use std::collections::HashSet;
+use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -28,7 +29,9 @@ use qwen_session::{Session, SessionStore};
 use qwen_skills::SkillRuntime;
 use qwen_telemetry::init_tracing;
 use qwen_tools::ToolRegistry;
-use qwen_tui::{InteractiveApprover, run_repl, shared_stdin};
+use qwen_tui::{
+    InteractiveApprover, ThemeKind, TuiOptions, approval_channel, run_repl, run_tui, shared_stdin,
+};
 use qwen_types::PermissionMode;
 use qwen_types::paths::{config_dir as default_config_dir, expand_tilde, home_dir};
 use qwen_types::secrets::SecretString;
@@ -442,10 +445,21 @@ async fn execute(mut cli: Cli) -> Result<()> {
         String::new()
     };
 
-    let shared_input = if headless { None } else { Some(shared_stdin()) };
-    let approver: Arc<dyn ApprovalHandler> = match &shared_input {
-        Some(input) => Arc::new(InteractiveApprover::new(Arc::clone(input))),
-        None => Arc::new(DenyAllApprover),
+    let use_tui = !headless && std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    let shared_input = if headless || use_tui {
+        None
+    } else {
+        Some(shared_stdin())
+    };
+    let mut approval_rx = None;
+    let approver: Arc<dyn ApprovalHandler> = if use_tui {
+        let (approver, receiver) = approval_channel(32);
+        approval_rx = Some(receiver);
+        approver
+    } else if let Some(input) = &shared_input {
+        Arc::new(InteractiveApprover::new(Arc::clone(input)))
+    } else {
+        Arc::new(DenyAllApprover)
     };
 
     let (engine, mut session) = build_engine(&cli, &base, approver).await?;
@@ -455,6 +469,21 @@ async fn execute(mut cli: Cli) -> Result<()> {
         run_headless(&engine, &mut session, &prompt, format, &mut stdout)
             .await
             .context("headless execution failed")?;
+    } else if use_tui {
+        let settings = &base.loaded.settings;
+        let model = engine_model(&base, &cli)?;
+        let mut options = TuiOptions::new(model, base.workspace.clone());
+        options.version = env!("CARGO_PKG_VERSION").to_string();
+        options.theme = ThemeKind::parse(settings.ui.theme.as_deref());
+        options.hide_banner = settings.ui.hide_banner;
+        options.trusted = base.loaded.trusted;
+        options.permission_mode = engine.permission_mode();
+        options.yolo_disabled = settings.security.disable_yolo_mode;
+        let receiver =
+            approval_rx.ok_or_else(|| anyhow!("interactive approval channel unavailable"))?;
+        run_tui(Arc::new(engine), &mut session, options, receiver)
+            .await
+            .context("interactive session failed")?;
     } else {
         let input = shared_input.ok_or_else(|| anyhow!("interactive input unavailable"))?;
         let mut stdout = tokio::io::stdout();

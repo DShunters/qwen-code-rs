@@ -19,7 +19,7 @@ use qwen_resource::{ResourceOptions, read_context_file};
 use qwen_session::Session;
 use qwen_skills::SkillRuntime;
 use qwen_tools::{ToolContext, ToolOutput, ToolRegistry};
-use qwen_types::{Message, Usage};
+use qwen_types::{Message, PermissionMode, Usage};
 use serde::{Deserialize, Serialize};
 
 /// Default maximum agent turns per user prompt.
@@ -176,6 +176,21 @@ impl Engine {
     /// Returns the effective system prompt.
     pub fn system_prompt(&self) -> &str {
         &self.system_prompt
+    }
+
+    /// Returns the active permission mode.
+    pub fn permission_mode(&self) -> PermissionMode {
+        self.permissions.mode()
+    }
+
+    /// Updates the active permission mode at runtime.
+    ///
+    /// Bypass mode remains rejected when `security.disableYoloMode` is set.
+    pub fn set_permission_mode(
+        &self,
+        mode: PermissionMode,
+    ) -> Result<(), qwen_permissions::PermissionError> {
+        self.permissions.set_mode(mode)
     }
 
     /// Executes one user turn against a session, streaming events via `emit`.

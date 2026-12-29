@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 
 use async_trait::async_trait;
 pub use qwen_types::PermissionMode;
@@ -131,7 +132,8 @@ pub enum PermissionError {
 pub struct PermissionManager {
     workspace_root: PathBuf,
     allowed_roots: Vec<PathBuf>,
-    mode: PermissionMode,
+    mode: Arc<parking_lot::RwLock<PermissionMode>>,
+    disable_yolo_mode: bool,
     tool_allowlist: Option<HashSet<String>>,
     tool_exclude: HashSet<String>,
     audit_log: Option<PathBuf>,
@@ -159,7 +161,8 @@ impl PermissionManager {
         Ok(Self {
             workspace_root,
             allowed_roots,
-            mode,
+            mode: Arc::new(parking_lot::RwLock::new(mode)),
+            disable_yolo_mode: config.disable_yolo_mode,
             tool_allowlist: config.tool_allowlist,
             tool_exclude: config.tool_exclude,
             audit_log: config.audit_log,
@@ -167,8 +170,21 @@ impl PermissionManager {
     }
 
     /// Current permission mode.
-    pub const fn mode(&self) -> PermissionMode {
-        self.mode
+    pub fn mode(&self) -> PermissionMode {
+        *self.mode.read()
+    }
+
+    /// Changes the active permission mode at runtime.
+    ///
+    /// Bypass mode remains rejected when `security.disableYoloMode` is set.
+    pub fn set_mode(&self, mode: PermissionMode) -> Result<(), PermissionError> {
+        if mode == PermissionMode::BypassPermissions && self.disable_yolo_mode {
+            return Err(PermissionError::Config(
+                "bypass_permissions mode is disabled by security.disableYoloMode".to_string(),
+            ));
+        }
+        *self.mode.write() = mode;
+        Ok(())
     }
 
     /// Workspace root (canonicalized).
@@ -304,7 +320,8 @@ impl PermissionManager {
                 return PermissionDecision::deny(error.to_string());
             }
         }
-        match self.mode {
+        let mode = self.mode();
+        match mode {
             PermissionMode::BypassPermissions => PermissionDecision::Allow,
             PermissionMode::Plan => match request.risk {
                 Risk::ReadOnly => PermissionDecision::Allow,
@@ -345,7 +362,7 @@ impl PermissionManager {
         }
         let record = serde_json::json!({
             "timestamp": qwen_types::timestamp::now_rfc3339(),
-            "mode": self.mode.as_str(),
+            "mode": self.mode().as_str(),
             "tool": request.tool,
             "risk": request.risk,
             "action": request.action,

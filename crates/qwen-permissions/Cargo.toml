@@ -13,6 +13,7 @@ categories.workspace = true
 
 [dependencies]
 async-trait.workspace = true
+parking_lot.workspace = true
 time.workspace = true
 qwen-types = { version = "0.1.0", path = "../qwen-types" }
 serde.workspace = true

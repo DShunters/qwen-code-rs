@@ -6,13 +6,19 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Line-oriented interactive terminal UI with escape sanitization and approvals"
+description = "Interactive terminal UI with Qwen Code layout, sanitization, and approvals"
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
 async-trait.workspace = true
+crossterm.workspace = true
+futures-util.workspace = true
+parking_lot.workspace = true
+ratatui.workspace = true
+serde_json.workspace = true
+unicode-width.workspace = true
 qwen-engine = { version = "0.1.0", path = "../qwen-engine" }
 qwen-permissions = { version = "0.1.0", path = "../qwen-permissions" }
 qwen-session = { version = "0.1.0", path = "../qwen-session" }

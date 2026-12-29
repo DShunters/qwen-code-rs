@@ -1,18 +1,44 @@
-//! Interactive terminal UI: a line-oriented REPL with escape-sanitized output
-//! and an interactive approval handler.
+//! Interactive terminal UI with Qwen Code layout, escape-sanitized output,
+//! multiline composer, slash suggestions, status line, and approval dialogs.
 //!
 //! All model/tool text is sanitized with `sanitize_terminal_text` before it is
-//! rendered; styling is never derived from untrusted output.
+//! rendered; styling is never derived from untrusted output. A line-oriented
+//! REPL remains available for non-TTY environments and shared-stdin callers.
 
 use std::io;
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
-use qwen_engine::{Engine, EngineError, EngineEvent};
+use crossterm::event::{
+    DisableBracketedPaste, EnableBracketedPaste, Event, EventStream, KeyEventKind,
+};
+use futures_util::StreamExt;
+use qwen_engine::{Engine, EngineError, EngineEvent, TurnOutcome};
 use qwen_permissions::{ApprovalHandler, PermissionDecision, PermissionRequest};
 use qwen_session::Session;
 use qwen_types::terminal::{sanitize_terminal_text, truncate_chars};
 use tokio::io::{AsyncBufReadExt, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::sync::mpsc;
+use tokio::task::JoinHandle;
+use tokio::time::MissedTickBehavior;
+
+mod app;
+pub mod approval;
+mod branding;
+mod composer;
+mod feed;
+mod markdown;
+mod render;
+mod status;
+mod text;
+pub mod theme;
+
+pub use app::{AppAction, TuiOptions};
+pub use approval::{
+    ApprovalPrompt, ApprovalReceiver, ApprovalResponse, ChannelApprover, approval_channel,
+};
+pub use theme::ThemeKind;
 
 /// Shared buffered stdin used by both the REPL and interactive approvals.
 pub type SharedInput = Arc<tokio::sync::Mutex<BufReader<tokio::io::Stdin>>>;
@@ -83,6 +109,186 @@ impl ApprovalHandler for InteractiveApprover {
             PermissionDecision::deny("user denied the action")
         }
     }
+}
+
+struct TerminalGuard;
+
+impl Drop for TerminalGuard {
+    fn drop(&mut self) {
+        let _ = crossterm::execute!(io::stdout(), DisableBracketedPaste);
+        let _ = ratatui::try_restore();
+    }
+}
+
+enum TurnMessage {
+    Event {
+        id: u64,
+        event: EngineEvent,
+    },
+    Finished {
+        id: u64,
+        result: Result<(TurnOutcome, Session), EngineError>,
+    },
+}
+
+fn spawn_turn(
+    engine: Arc<Engine>,
+    session: &Session,
+    prompt: String,
+    id: u64,
+    sender: mpsc::UnboundedSender<TurnMessage>,
+) -> JoinHandle<()> {
+    let mut turn_session = session.clone();
+    tokio::spawn(async move {
+        let event_sender = sender.clone();
+        let result = {
+            let mut emit = move |event: EngineEvent| {
+                let _ = event_sender.send(TurnMessage::Event { id, event });
+            };
+            engine.run_turn(&mut turn_session, &prompt, &mut emit).await
+        };
+        let _ = sender.send(TurnMessage::Finished {
+            id,
+            result: result.map(|outcome| (outcome, turn_session)),
+        });
+    })
+}
+
+/// Runs the full-screen Ratatui interface until `/quit`, Ctrl+C, or closed input.
+///
+/// The function restores the terminal on every exit path, cancels any active
+/// turn, and drops pending approval prompts so they fail closed.
+pub async fn run_tui(
+    engine: Arc<Engine>,
+    session: &mut Session,
+    options: TuiOptions,
+    mut approval_rx: ApprovalReceiver,
+) -> Result<(), TuiError> {
+    let mut terminal = ratatui::try_init()?;
+    let _guard = TerminalGuard;
+    crossterm::execute!(io::stdout(), EnableBracketedPaste)?;
+
+    let mut app = app::App::new(options);
+    let (turn_tx, mut turn_rx) = mpsc::unbounded_channel::<TurnMessage>();
+    let mut active: Option<(u64, JoinHandle<()>)> = None;
+    let mut next_turn_id: u64 = 1;
+    let mut approval_open = true;
+    let mut events = EventStream::new();
+    let mut ticker = tokio::time::interval(Duration::from_millis(120));
+    ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
+
+    terminal.draw(|frame| render::render(frame, &mut app))?;
+    loop {
+        tokio::select! {
+            maybe_event = events.next() => {
+                match maybe_event {
+                    Some(Ok(Event::Key(key))) if key.kind == KeyEventKind::Press => {
+                        let action = app.handle_key(key);
+                        match action {
+                            AppAction::Submit(prompt) => {
+                                if active.is_none() {
+                                    let id = next_turn_id;
+                                    next_turn_id = next_turn_id.wrapping_add(1);
+                                    let handle = spawn_turn(
+                                        Arc::clone(&engine),
+                                        session,
+                                        prompt,
+                                        id,
+                                        turn_tx.clone(),
+                                    );
+                                    active = Some((id, handle));
+                                }
+                            }
+                            AppAction::ClearConversation => {
+                                session.messages.clear();
+                                session.usage = qwen_types::Usage::default();
+                                if let Some((_, handle)) = active.take() {
+                                    handle.abort();
+                                }
+                                app.conversation_cleared();
+                            }
+                            AppAction::SetPermissionMode(mode) => {
+                                match engine.set_permission_mode(mode) {
+                                    Ok(()) => {
+                                        let actual = engine.permission_mode();
+                                        app.set_permission_mode(actual);
+                                        let (_, label, _) = app::App::permission_display(actual);
+                                        app.push_info(format!("Permission mode: {label}"));
+                                    }
+                                    Err(error) => {
+                                        app.push_error(format!(
+                                            "Cannot change permission mode: {}",
+                                            sanitize_terminal_text(&error.to_string())
+                                        ));
+                                    }
+                                }
+                            }
+                            AppAction::CancelTurn => {
+                                if let Some((_, handle)) = active.take() {
+                                    handle.abort();
+                                }
+                                app.cancel_turn();
+                            }
+                            AppAction::Quit => {
+                                app.should_quit = true;
+                            }
+                            AppAction::None => {}
+                        }
+                    }
+                    Some(Ok(Event::Paste(text))) => app.handle_paste(&text),
+                    Some(Ok(_)) => {}
+                    Some(Err(_)) | None => break,
+                }
+            }
+            prompt = approval_rx.recv(), if approval_open => {
+                match prompt {
+                    Some(prompt) => app.push_approval(prompt),
+                    None => approval_open = false,
+                }
+            }
+            message = turn_rx.recv() => {
+                if let Some(message) = message {
+                    match message {
+                        TurnMessage::Event { id, event } => {
+                            if active.as_ref().is_some_and(|(active_id, _)| *active_id == id) {
+                                app.handle_engine_event(event);
+                            }
+                        }
+                        TurnMessage::Finished { id, result } => {
+                            if active.as_ref().is_some_and(|(active_id, _)| *active_id == id) {
+                                if let Some((_, handle)) = active.take() {
+                                    handle.abort();
+                                }
+                                match result {
+                                    Ok((outcome, updated)) => {
+                                        *session = updated;
+                                        app.finish_turn(&outcome);
+                                    }
+                                    Err(error) => {
+                                        app.fail_turn(&error.to_string());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            _ = ticker.tick() => {
+                if app.running {
+                    app.tick();
+                }
+            }
+        }
+        if app.should_quit {
+            break;
+        }
+        terminal.draw(|frame| render::render(frame, &mut app))?;
+    }
+
+    if let Some((_, handle)) = active.take() {
+        handle.abort();
+    }
+    Ok(())
 }
 
 /// Runs the interactive REPL until EOF or `/quit`.
@@ -217,5 +423,12 @@ mod tests {
         let text = String::from_utf8(out).unwrap();
         assert!(!text.contains('\u{1b}'));
         assert!(text.contains("red"));
+    }
+
+    #[test]
+    fn tui_options_defaults() {
+        let options = TuiOptions::new("model", std::path::PathBuf::from("/tmp"));
+        assert_eq!(options.model, "model");
+        assert_eq!(options.theme, ThemeKind::QwenDark);
     }
 }

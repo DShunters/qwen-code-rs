@@ -77,7 +77,7 @@ export QWEN_EMBEDDINGS_API_KEY="..."  # необязательный отдел�
 # одноразовый headless-запрос
 ./target/release/qwen --output-format text --prompt "Привет"
 
-# интерактивный REPL
+# интерактивный полноэкранный TUI (в TTY) / построчный REPL (без TTY)
 ./target/release/qwen
 
 # запуск через Cargo
@@ -86,12 +86,18 @@ cargo run --release --locked -p qwen-cli -- --output-format text --prompt "Пр�
 
 Приватные/loopback-эндпоинты и HTTP отклоняются по умолчанию; для локальной разработки их можно явно разрешить через `allowPrivateEndpoints` / `allowInsecureLocalhost`.
 
+### Интерактивный терминальный интерфейс
+
+Если stdin и stdout являются терминалами, `qwen` запускает полноэкранный интерфейс на Ratatui (чистый Rust): палитры Qwen Dark/Light, логотип и приветственная карточка, многострочный ввод, подсказки slash-команд, глифы транскрипта, статусная строка с контекстной шкалой, диалоги помощи и подтверждения инструментов. Тема выбирается через `ui.theme` (`dark`/`light`) или командой `/theme`, баннер скрывается через `ui.hideBanner`. Без TTY сохраняются построчный REPL и headless-режимы (`-p`, JSON/stream-json, ACP).
+
+Клавиши: Enter — отправить; Ctrl+J/Alt+Enter/Shift+Enter — новая строка; Up/Down — подсказки или история; Tab — принять подсказку; PageUp/PageDown — прокрутка; Esc — отмена/закрытие; Shift+Tab — переключение режима разрешений в доверенном рабочем каталоге; Ctrl+Y — переключить YOLO, если не запрещено `security.disableYoloMode`; Ctrl+L — очистить экран; Ctrl+C — выход. В окне подтверждения инструмента: Up/Down или `j`/`k` — выбор, `1`–`4` — прямой выбор, Enter — подтвердить, Esc — отклонить; вариант 3 отправляет отказ с комментарием модели. Текст модели и инструментов очищается перед выводом, подтверждения работают по принципу fail-closed.
+
 ### Docker Compose
 
 ```bash
 docker compose build
 docker compose run --rm qwen --output-format text --prompt "hello"
-docker compose run --rm qwen   # интерактивный REPL
+docker compose run --rm qwen   # интерактивный TUI/REPL
 ```
 
 Переопределение эндпоинтов и ключей через окружение:
@@ -216,7 +222,7 @@ Run the compiled binary:
 # one-shot headless request
 ./target/release/qwen --output-format text --prompt "hello"
 
-# interactive REPL
+# interactive full-screen TUI (on a TTY) / line REPL (non-TTY)
 ./target/release/qwen
 
 # run through Cargo
@@ -225,12 +231,18 @@ cargo run --release --locked -p qwen-cli -- --output-format text --prompt "hello
 
 Private/loopback endpoints and plain HTTP are rejected by default; local development can explicitly opt in with `allowPrivateEndpoints` / `allowInsecureLocalhost`.
 
+### Interactive terminal UI
+
+When stdin and stdout are terminals, `qwen` starts the full-screen pure-Rust Ratatui interface: Qwen Dark/Light palettes, logo and welcome card, multiline composer, slash-command suggestions, transcript glyphs, status line with context bar, help dialog, and tool-confirmation modal. `ui.theme` selects `dark`/`light` (or `/theme`), and `ui.hideBanner` hides the welcome header. Non-TTY invocations keep the line REPL and headless modes (`-p`, JSON/stream-json, ACP) unchanged.
+
+Keys: Enter sends; Ctrl+J/Alt+Enter/Shift+Enter insert a newline; Up/Down cycle suggestions or history; Tab accepts a suggestion; PageUp/PageDown scroll; Esc cancels/closes; Shift+Tab cycles permission modes in a trusted workspace; Ctrl+Y toggles YOLO unless `security.disableYoloMode` is set; Ctrl+L clears the screen; Ctrl+C quits. In the approval modal: Up/Down or `j`/`k` select, `1`–`4` choose directly, Enter confirms, Esc denies, and option 3 sends rejection feedback to the model. Model and tool text is sanitized before rendering and approvals fail closed.
+
 ### Docker Compose
 
 ```bash
 docker compose build
 docker compose run --rm qwen --output-format text --prompt "hello"
-docker compose run --rm qwen   # interactive REPL
+docker compose run --rm qwen   # interactive TUI/REPL
 ```
 
 Override endpoints and keys through the environment:
