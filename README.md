@@ -55,7 +55,7 @@ cp config/settings.example.json ~/.qwen/settings.json
 chmod 600 ~/.qwen/settings.json
 ```
 
-В `config/settings.example.json` указаны chat-эндпоинт `https://50.tk1tez.online/v1/` и отдельный `embeddingsBaseUrl`. Для подключения других сервисов измените:
+В `config/settings.example.json` указаны chat-эндпоинт `https://llm.example.com/v1/` и отдельный `embeddingsBaseUrl`. Для подключения других сервисов измените:
 
 - `providers.default.baseUrl` — эндпоинт chat completions (`POST <baseUrl>/chat/completions`);
 - `providers.default.embeddingsBaseUrl` — отдельный эндпоинт embeddings (`POST <embeddingsBaseUrl>/embeddings`); если не задан, используется `baseUrl`;
@@ -90,7 +90,11 @@ cargo run --release --locked -p qwen-cli -- --output-format text --prompt "Пр�
 
 Если stdin и stdout являются терминалами, `qwen` запускает полноэкранный интерфейс на Ratatui (чистый Rust): палитры Qwen Dark/Light, логотип и приветственная карточка, многострочный ввод, подсказки slash-команд, глифы транскрипта, статусная строка с контекстной шкалой, диалоги помощи и подтверждения инструментов. Тема выбирается через `ui.theme` (`dark`/`light`) или командой `/theme`, баннер скрывается через `ui.hideBanner`. Без TTY сохраняются построчный REPL и headless-режимы (`-p`, JSON/stream-json, ACP).
 
-Клавиши: Enter — отправить; Ctrl+J/Alt+Enter/Shift+Enter — новая строка; Up/Down — подсказки или история; Tab — принять подсказку; PageUp/PageDown — прокрутка; Esc — отмена/закрытие; Shift+Tab — переключение режима разрешений в доверенном рабочем каталоге; Ctrl+Y — переключить YOLO, если не запрещено `security.disableYoloMode`; Ctrl+L — очистить экран; Ctrl+C — выход. В окне подтверждения инструмента: Up/Down или `j`/`k` — выбор, `1`–`4` — прямой выбор, Enter — подтвердить, Esc — отклонить; вариант 3 отправляет отказ с комментарием модели. Текст модели и инструментов очищается перед выводом, подтверждения работают по принципу fail-closed.
+Клавиши: Enter — отправить; Ctrl+J/Alt+Enter/Shift+Enter — новая строка; Up/Down — подсказки или история; Tab — принять подсказку; PageUp/PageDown — прокрутка; Esc — отмена/закрытие; Ctrl+X — открыть черновик в `$VISUAL`/`$EDITOR` (или найденном стандартном редакторе) через приватный временный файл без shell с повторной санитизацией текста; Shift+Tab — переключение режима разрешений в доверенном рабочем каталоге; Ctrl+Y — переключить YOLO, если не запрещено `security.disableYoloMode`; Ctrl+L — очистить экран; Ctrl+C — выход. В окне подтверждения инструмента: Up/Down или `j`/`k` — выбор, `1`–`4` — прямой выбор, Enter — подтвердить, Esc — отклонить; вариант 3 отправляет отказ с комментарием модели. Текст модели и инструментов очищается перед выводом, подтверждения работают по принципу fail-closed.
+
+### Планировщик задач
+
+`qwen cron add <schedule> <prompt>` сохраняет задачи в `<config_dir>/scheduled_tasks.json`. Поддерживаются `@every N(s|m|h)` (минимум 60 секунд) и стандартные 5-польные cron-выражения (`минута час день-месяца месяц день-недели`) с `*`, шагами, диапазонами, списками и воскресеньем как `7`; точное время следующего запуска вычисляется в локальном часовом поясе, а `cron list`/`add` показывают человекочитаемое описание вроде `Every 5 minutes` или `Every day at 9:00 AM`. Команды `qwen cron list`, `qwen cron remove <id>` и `qwen cron tick` (однократный запуск просроченных задач для внешнего таймера) управляют задачами. Запуски используют headless-подтверждения fail-closed.
 
 ### Docker Compose
 
@@ -200,7 +204,7 @@ cp config/settings.example.json ~/.qwen/settings.json
 chmod 600 ~/.qwen/settings.json
 ```
 
-`config/settings.example.json` configures the chat endpoint `https://50.tk1tez.online/v1/` and a separate `embeddingsBaseUrl`. To use different services, edit:
+`config/settings.example.json` configures the chat endpoint `https://llm.example.com/v1/` and a separate `embeddingsBaseUrl`. To use different services, edit:
 
 - `providers.default.baseUrl` — chat completions endpoint (`POST <baseUrl>/chat/completions`);
 - `providers.default.embeddingsBaseUrl` — separate embeddings endpoint (`POST <embeddingsBaseUrl>/embeddings`), falling back to `baseUrl` when omitted;
@@ -235,7 +239,11 @@ Private/loopback endpoints and plain HTTP are rejected by default; local develop
 
 When stdin and stdout are terminals, `qwen` starts the full-screen pure-Rust Ratatui interface: Qwen Dark/Light palettes, logo and welcome card, multiline composer, slash-command suggestions, transcript glyphs, status line with context bar, help dialog, and tool-confirmation modal. `ui.theme` selects `dark`/`light` (or `/theme`), and `ui.hideBanner` hides the welcome header. Non-TTY invocations keep the line REPL and headless modes (`-p`, JSON/stream-json, ACP) unchanged.
 
-Keys: Enter sends; Ctrl+J/Alt+Enter/Shift+Enter insert a newline; Up/Down cycle suggestions or history; Tab accepts a suggestion; PageUp/PageDown scroll; Esc cancels/closes; Shift+Tab cycles permission modes in a trusted workspace; Ctrl+Y toggles YOLO unless `security.disableYoloMode` is set; Ctrl+L clears the screen; Ctrl+C quits. In the approval modal: Up/Down or `j`/`k` select, `1`–`4` choose directly, Enter confirms, Esc denies, and option 3 sends rejection feedback to the model. Model and tool text is sanitized before rendering and approvals fail closed.
+Keys: Enter sends; Ctrl+J/Alt+Enter/Shift+Enter insert a newline; Up/Down cycle suggestions or history; Tab accepts a suggestion; PageUp/PageDown scroll; Esc cancels/closes; Ctrl+X opens the composer draft in `$VISUAL`/`$EDITOR` (or a probed common editor) using a private temp file without a shell and reloads sanitized text; Shift+Tab cycles permission modes in a trusted workspace; Ctrl+Y toggles YOLO unless `security.disableYoloMode` is set; Ctrl+L clears the screen; Ctrl+C quits. In the approval modal: Up/Down or `j`/`k` select, `1`–`4` choose directly, Enter confirms, Esc denies, and option 3 sends rejection feedback to the model. Model and tool text is sanitized before rendering and approvals fail closed.
+
+### Scheduled tasks
+
+`qwen cron add <schedule> <prompt>` persists tasks in `<config_dir>/scheduled_tasks.json`. Schedules support `@every N(s|m|h)` (minimum 60 seconds) and standard five-field cron expressions (`minute hour day-of-month month day-of-week`) with wildcards, steps, ranges, lists, and Sunday-as-7; exact next-run times are computed in the local timezone, and `cron list`/`add` show a human-readable description such as `Every 5 minutes` or `Every day at 9:00 AM`. `qwen cron list`, `qwen cron remove <id>`, and `qwen cron tick` (execute due tasks once, suitable for an external timer) manage them. Runs use headless fail-closed approvals.
 
 ### Docker Compose
 

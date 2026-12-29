@@ -23,11 +23,9 @@ qwen-engine = { version = "0.1.0", path = "../qwen-engine" }
 qwen-permissions = { version = "0.1.0", path = "../qwen-permissions" }
 qwen-session = { version = "0.1.0", path = "../qwen-session" }
 qwen-types = { version = "0.1.0", path = "../qwen-types" }
+tempfile.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
-
-[dev-dependencies]
-tempfile.workspace = true
 
 [lints]
 workspace = true

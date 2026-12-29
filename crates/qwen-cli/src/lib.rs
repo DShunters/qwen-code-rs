@@ -36,7 +36,7 @@ use qwen_types::PermissionMode;
 use qwen_types::paths::{config_dir as default_config_dir, expand_tilde, home_dir};
 use qwen_types::secrets::SecretString;
 use qwen_types::terminal::{sanitize_terminal_text, truncate_chars};
-use qwen_workflows::{TaskStore, parse_schedule};
+use qwen_workflows::TaskStore;
 
 /// Top-level CLI arguments.
 #[derive(Debug, Parser)]
@@ -333,7 +333,7 @@ pub enum PluginsCommand {
 pub enum CronCommand {
     /// Add a scheduled task.
     Add {
-        /// Schedule (`@every 5m` or simple 5-field cron).
+        /// Schedule (`@every 5m` or standard 5-field cron).
         schedule: String,
         /// Prompt to run when due.
         prompt: String,
@@ -1070,7 +1070,6 @@ async fn run_cron(cli: &Cli, action: CronCommand) -> Result<()> {
     let store = TaskStore::new(&base.config_dir);
     match action {
         CronCommand::Add { schedule, prompt } => {
-            parse_schedule(&schedule)?;
             let task = store.add(&schedule, &prompt, qwen_types::timestamp::now())?;
             println!(
                 "Added task {} (next run: {})",

@@ -27,9 +27,9 @@ TypeScript under `packages/*` remains the behavioral oracle. Rust keeps the
 | Engine loop/system prompt | `qwen-engine` | done | Streaming steering, tool loop with max turns, hooks/MCP/tool integration, context file loading; compression/routing/fallbacks deferred |
 | Sessions | `qwen-session` | done | Private atomic JSON persistence, workspace project hashing, traversal checks, list/latest/delete |
 | Memory | `qwen-memory` | partial | User/project JSON memory with redaction/trust gating and search/remove; insights deferred |
-| Cron/tasks | `qwen-workflows` | partial | Persistent tasks, `@every` and simple 5-field validation; exact cron timing/background daemon deferred (ADR 0003) |
+| Cron/tasks | `qwen-workflows` | partial | Persistent tasks, `@every` and standard 5-field cron parsing with exact next-run matching, Sunday alias, and Vixie OR day semantics; `qwen cron tick` external timer; background daemon/ownership/budgets/jitter and `cronToHuman` UI text deferred (ADR 0007, amending ADR 0003) |
 | Telemetry/logging | `qwen-telemetry` | partial | Tracing init and redacted JSONL run/session logs; OTel/metrics export deferred |
-| TUI | `qwen-tui` | done | Rich Ratatui Qwen UI (themes, logo/welcome/tips, feed glyphs/tools, composer/suggestions, status line, help, approval modal) with escape sanitization; line REPL/shared-stdin fallback for non-TTY (ADR 0006); `$EDITOR` launch and i18n deferred |
+| TUI | `qwen-tui` | done | Rich Ratatui Qwen UI (themes, logo/welcome/tips, feed glyphs/tools, composer/suggestions, status line, help, approval modal) with escape sanitization; Ctrl+X external editor (`$VISUAL`/`$EDITOR`/PATH probe, private temp file, no shell, sanitized reload); line REPL/shared-stdin fallback for non-TTY (ADR 0006); i18n deferred |
 | Headless SDK | `qwen-sdk` | partial | text/json/stream-json outputs and stdout discipline; worker/IPC adapters and full TS stream-json schema snapshots deferred |
 | CLI | `qwen-cli` | done | Core flags, trust/auth/config/sessions/memory/skills/agents/mcp/plugins/cron/doctor commands, ACP mode, headless/interactive dispatch |
 | ACP | `qwen-acp` | partial | Line-framed JSON-RPC `initialize`, `session/new`, `session/load` (in-memory), `session/prompt`, `session/cancel`; persistence/loadSession=false |
@@ -51,11 +51,12 @@ TypeScript under `packages/*` remains the behavioral oracle. Rust keeps the
    against `schemas/settings.schema.json` is deferred until remaining fields
    are modeled.
 5. **OTel export, OAuth/account flows, plugin execution, code-mode isolation,
-   compression/routing/fallbacks, exact cron engine, rich TUI i18n/external
-   editor launch**: absent or partial as noted above; no silent success paths.
-6. **TUI external editor (`Ctrl+X`)**: listed in the help dialog but not yet
-   spawned; composer text stays in the input buffer (no data loss and no
-   implicit process execution). All other listed TUI shortcuts are implemented.
+   compression/routing/fallbacks, cron background daemon/ownership/budgets/
+   jitter and `cronToHuman` UI text, rich TUI i18n**: absent or partial as
+   noted above; no silent success paths.
+6. **TUI localization**: interface strings remain English; upstream locale
+   catalogs are not ported yet. All listed TUI shortcuts, including Ctrl+X
+   external editor launch, are implemented.
 
 ## Supplier/security checks
 

@@ -27,6 +27,7 @@ mod app;
 pub mod approval;
 mod branding;
 mod composer;
+mod editor;
 mod feed;
 mod markdown;
 mod render;
@@ -228,6 +229,16 @@ pub async fn run_tui(
                                     handle.abort();
                                 }
                                 app.cancel_turn();
+                            }
+                            AppAction::OpenExternalEditor => {
+                                match editor::edit_buffer(&app.composer.text()).await {
+                                    Ok(text) => app.handle_external_editor_result(&text),
+                                    Err(error) => app.push_error(format!(
+                                        "External editor failed: {}",
+                                        sanitize_terminal_text(&error.to_string())
+                                    )),
+                                }
+                                terminal.clear()?;
                             }
                             AppAction::Quit => {
                                 app.should_quit = true;

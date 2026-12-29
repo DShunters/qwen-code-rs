@@ -1,10 +1,10 @@
 # ADR 0004: Configurable embeddings endpoint and model
 
 ## Context
-The deployment requirement is an OpenAI-compatible chat endpoint configured at
-`https://50.tk1tez.online/v1/` without hardcoding it in source, plus the ability
-to choose a separate endpoint for embeddings. The upstream settings schema
-only described chat providers.
+The deployment requirement is a configurable OpenAI-compatible chat endpoint
+(shown as the placeholder `https://llm.example.com/v1/` in examples) without
+hardcoding it in source, plus the ability to choose a separate endpoint for
+embeddings. The upstream settings schema only described chat providers.
 
 ## Decision
 Add optional provider settings:
@@ -17,7 +17,8 @@ Add optional provider settings:
 `LlmClient` validates both URLs with the same HTTPS/ssrf/loopback policy and
 exposes `embed()` posting to `<embeddingsBaseUrl>/embeddings` with bounded
 response size, timeouts, retries only before a response is accepted, and secret
-redaction. `config/settings.example.json` documents the deployment endpoint.
+redaction. `config/settings.example.json` and the Helm values document the
+placeholder example; deployments override it with their own endpoint.
 
 ## Alternatives
 - Embed the endpoint as a compile-time constant: rejected (deployment-specific

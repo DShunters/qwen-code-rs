@@ -36,8 +36,9 @@ Implement the interactive UI in `qwen-tui` with pure Rust crates:
   and unit tests.
 - Keys: Enter submits, Ctrl+J/Alt+Enter/Shift+Enter insert a newline,
   PageUp/PageDown scroll, Up/Down navigate suggestions or history, Tab accepts
-  a suggestion, Esc cancels/closes, Shift+Tab cycles permission modes
-  (trusted workspaces only), Ctrl+Y toggles YOLO when not disabled by
+  a suggestion, Esc cancels/closes, Ctrl+X opens the composer draft in the
+  external editor, Shift+Tab cycles permission modes (trusted workspaces
+  only), Ctrl+Y toggles YOLO when not disabled by
   `security.disableYoloMode`, Ctrl+L clears the screen, Ctrl+C quits.
 - Slash commands in the rich UI: `/help`, `/clear`, `/theme [dark|light]`,
   `/quit`, `/exit`. Unknown commands fail visibly without executing anything.
@@ -72,9 +73,15 @@ Implement the interactive UI in `qwen-tui` with pure Rust crates:
   selection. Bypass/YOLO remains rejected when `disable_yolo_mode` is set.
 - Untrusted text is rendered via bounded buffers; `draw_text`/`draw_styled_line`
   clamp to the buffer area to avoid out-of-bounds writes on tiny terminals.
-- Added crates (`ratatui`, `crossterm`, `futures-util`, `unicode-width`) are
-  pinned in `Cargo.lock`, pass `cargo deny check`/`cargo audit`, and use no
-  `unsafe` in this crate.
+- Ctrl+X resolves `$VISUAL`/`$EDITOR` (then probes common editors) and splits
+  the command into argv without invoking a shell. The draft is written to a
+  private temporary directory, terminal editors suspend the alternate screen
+  and raw mode only while running, the edited file is size-bounded and
+  symlink-rejected, and the reloaded composer text is sanitized again before
+  rendering. Editor failures are shown in the feed and leave the draft intact.
+- Added crates (`ratatui`, `crossterm`, `futures-util`, `unicode-width`,
+  runtime `tempfile`) are pinned in `Cargo.lock`, pass
+  `cargo deny check`/`cargo audit`, and use no `unsafe` in this crate.
 
 ## Parity impact
 Restores the interactive UI contract: Qwen Dark/Light semantic tokens, logo
@@ -82,9 +89,9 @@ and responsive welcome card/tips, transcript glyphs and tool result
 connectors, 10-cell context bar and status segments, composer/suggestions,
 permission indicator/cycling hints, help dialog content, and confirmation
 modal labels. Non-TTY and headless output contracts are unchanged (TTY gating
-in `qwen-cli`). Full upstream i18n and launching `$EDITOR` for Ctrl+X remain
-deferred and are tracked in `docs/parity.md`; all other listed shortcuts are
-handled.
+in `qwen-cli`). Ctrl+X launches `$VISUAL`/`$EDITOR` with a private temp file
+and sanitized reload; full upstream i18n remains deferred and is tracked in
+`docs/parity.md`; all listed shortcuts are handled.
 
 ## Cutover and tests
 - `crates/qwen-tui/src/render.rs` uses `TestBackend` tests for header widths,
@@ -92,7 +99,8 @@ handled.
   line, help, and approval dialogs.
 - Additional unit tests cover palette tokens, wrapping/truncation, Markdown,
   composer editing/history, approval channel fail-closed behavior, status
-  segment dropping, and app key handling.
+  segment dropping, app key handling, and external-editor resolution,
+  argv/wait-flag mapping, round-trip trimming, and failure handling.
 - `cargo fmt --all --check`,
   `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`,
   `cargo test --workspace --all-targets --locked`,

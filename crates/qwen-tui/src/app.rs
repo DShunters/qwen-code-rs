@@ -77,6 +77,8 @@ pub enum AppAction {
     SetPermissionMode(PermissionMode),
     /// Cancel the active turn.
     CancelTurn,
+    /// Open the composer draft in the configured external editor.
+    OpenExternalEditor,
     /// Exit the application.
     Quit,
 }
@@ -316,6 +318,14 @@ impl App {
         self.update_suggestions();
     }
 
+    /// Replaces the composer with sanitized text returned by an external editor.
+    pub fn handle_external_editor_result(&mut self, text: &str) {
+        let clean = sanitize_terminal_text(text);
+        self.composer.clear();
+        self.composer.insert_text(&clean);
+        self.update_suggestions();
+    }
+
     /// Processes a key event and returns the follow-up action.
     pub fn handle_key(&mut self, key: KeyEvent) -> AppAction {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
@@ -338,6 +348,7 @@ impl App {
                     self.scroll_offset = 0;
                     return AppAction::None;
                 }
+                KeyCode::Char('x') => return AppAction::OpenExternalEditor,
                 KeyCode::Char('y') => return self.toggle_yolo(),
                 KeyCode::Char('p') => {
                     self.select_suggestion_previous();
@@ -875,6 +886,22 @@ mod tests {
             AppAction::Quit
         );
         assert!(app.should_quit);
+    }
+
+    #[test]
+    fn ctrl_x_requests_external_editor_and_result_is_sanitized() {
+        let mut app = app();
+        app.composer.set_text("draft");
+        assert_eq!(
+            app.handle_key(key(KeyCode::Char('x'), KeyModifiers::CONTROL)),
+            AppAction::OpenExternalEditor
+        );
+        app.handle_external_editor_result("first\nsecond\u{1b}[31m");
+        assert_eq!(app.composer.text(), "first\nsecond");
+        let suggestions = app.suggestions.len();
+        app.handle_external_editor_result("/he");
+        assert_eq!(suggestions, 0);
+        assert_eq!(app.suggestions.len(), 1);
     }
 
     #[test]

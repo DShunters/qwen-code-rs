@@ -1,5 +1,8 @@
 # ADR 0003: Persistent scheduled tasks with a restricted schedule subset
 
+- Status: Accepted (amended by ADR 0007)
+- Date: 2026-12-28
+
 ## Context
 Qwen Code workflows/cron support background scheduling. A full cron expression
 engine and daemon supervisor are outside this milestone, but silently
@@ -31,3 +34,9 @@ and is suitable for an external timer.
 ## Migration/cutover
 Replace the interval approximation with exact field matching after adding
 golden parity fixtures; keep rejecting unsupported syntax until then.
+
+## Amendment
+ADR 0007 replaced the simple-field 3600-second approximation with full
+standard five-field expansion and exact next-run matching. The persisted task
+format and `qwen cron tick` external-timer workflow are unchanged; background
+daemon/ownership/budget/jitter work remains deferred.
